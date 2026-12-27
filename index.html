@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Friendora - Connect. Share. Belong.</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f0f4fa;
+  color: #26354a;
+}
+
+header {
+  background: #0866ff;
+  color: white;
+  padding: 18px;
+  text-align: center;
+}
+
+.logo {
+  font-size: 30px;
+  font-weight: bold;
+}
+
+header p {
+  margin: 5px;
+}
+
+.container {
+  max-width: 500px;
+  margin: 25px auto;
+  padding: 15px;
+}
+
+.card {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+h2 {
+  color: #0866ff;
+}
+
+input, textarea {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0;
+  border: 1px solid #d4dce8;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+button {
+  background: #0866ff;
+  color: white;
+  border: none;
+  padding: 13px;
+  border-radius: 8px;
+  width: 100%;
+  font-size: 16px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #034fc9;
+}
+
+.secondary {
+  background: #e8f0ff;
+  color: #0866ff;
+}
+
+.post {
+  border-bottom: 1px solid #eee;
+  padding: 12px 0;
+}
+
+.hidden {
+  display: none;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #718096;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">Friendora</div>
+  <p>Connect. Share. Belong.</p>
+</header>
+
+<div class="container">
+
+<div class="card" id="welcome">
+  <h2>Welcome to Friendora!</h2>
+  <p>Your world of friends, sharing and connections.</p>
+
+  <h3>Create your account</h3>
+
+  <input id="name" placeholder="Your full name">
+  <input id="email" type="email" placeholder="Email address">
+  <input id="password" type="password" placeholder="Create password">
+
+  <button onclick="register()">Join Friendora</button>
+
+  <p>Already have an account?</p>
+  <button class="secondary" onclick="showLogin()">Log In</button>
+</div>
+
+<div class="card hidden" id="login">
+  <h2>Welcome Back!</h2>
+  <input id="loginEmail" type="email" placeholder="Email address">
+  <input id="loginPassword" type="password" placeholder="Password">
+  <button onclick="login()">Log In</button>
+  <button class="secondary" onclick="showRegister()">Create Account</button>
+</div>
+
+<div id="dashboard" class="hidden">
+
+  <div class="card">
+    <h2 id="greeting">Hello!</h2>
+    <p>Welcome to your Friendora community.</p>
+    <button class="secondary" onclick="logout()">Log Out</button>
+  </div>
+
+  <div class="card">
+    <h2>What's on your mind?</h2>
+    <textarea id="postText" placeholder="Share something with your friends..."></textarea>
+    <button onclick="createPost()">Publish Post</button>
+  </div>
+
+  <div class="card">
+    <h2>News Feed</h2>
+    <div id="feed">
+      <p>Welcome to Friendora! Your social journey starts here.</p>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<footer>
+  © 2026 Friendora. Connect. Share. Belong.
+</footer>
+
+<script>
+
+function register() {
+  let name = document.getElementById("name").value.trim();
+  let email = document.getElementById("email").value.trim();
+  let password = document.getElementById("password").value;
+
+  if (!name || !email || !password) {
+    alert("Please complete all fields.");
+    return;
+  }
+
+  if (password.length < 8) {
+    alert("Password must contain at least 8 characters.");
+    return;
+  }
+
+  let users = JSON.parse(localStorage.getItem("friendoraUsers") || "[]");
+
+  if (users.some(user => user.email === email)) {
+    alert("This email is already registered.");
+    return;
+  }
+
+  users.push({name, email, password});
+
+  localStorage.setItem("friendoraUsers", JSON.stringify(users));
+
+  alert("Welcome to Friendora, " + name + "!");
+
+  openDashboard(name);
+}
+
+function showLogin() {
+  document.getElementById("welcome").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+}
+
+function showRegister() {
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("welcome").classList.remove("hidden");
+}
+
+function login() {
+  let email = document.getElementById("loginEmail").value.trim();
+  let password = document.getElementById("loginPassword").value;
+
+  let users = JSON.parse(localStorage.getItem("friendoraUsers") || "[]");
+
+  let user = users.find(u => u.email === email && u.password === password);
+
+  if (!user) {
+    alert("Incorrect email or password.");
+    return;
+  }
+
+  openDashboard(user.name);
+}
+
+function openDashboard(name) {
+  document.getElementById("welcome").classList.add("hidden");
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  document.getElementById("greeting").textContent = "Hello, " + name + "!";
+}
+
+function createPost() {
+  let text = document.getElementById("postText").value.trim();
+
+  if (!text) {
+    alert("Write something first.");
+    return;
+  }
+
+  let posts = JSON.parse(localStorage.getItem("friendoraPosts") || "[]");
+
+  posts.unshift(text);
+
+  localStorage.setItem("friendoraPosts", JSON.stringify(posts));
+
+  document.getElementById("postText").value = "";
+
+  displayPosts();
+}
+
+function displayPosts() {
+  let posts = JSON.parse(localStorage.getItem("friendoraPosts") || "[]");
+
+  document.getElementById("feed").innerHTML = posts.map(post =>
+    '<div class="post"></div>'
+  ).join("");
+
+  let elements = document.querySelectorAll(".post");
+
+  posts.forEach((post, index) => {
+    elements[index].textContent = post;
+  });
+}
+
+function logout() {
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("welcome").classList.remove("hidden");
+}
+
+displayPosts();
+
+</script>
+
+</body>
+</html>
