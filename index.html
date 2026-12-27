@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Friendora - Connect. Share. Belong.</title>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 * {
   box-sizing: border-box;
@@ -13,67 +15,60 @@
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background: #f0f4fa;
-  color: #26354a;
+  background: #f0f5ff;
+  color: #202b3c;
 }
 
 header {
   background: #0866ff;
   color: white;
-  padding: 18px;
+  padding: 25px 15px;
   text-align: center;
 }
 
-.logo {
-  font-size: 30px;
-  font-weight: bold;
+header h1 {
+  margin: 0;
+  font-size: 32px;
 }
 
 header p {
-  margin: 5px;
+  margin-bottom: 0;
 }
 
 .container {
-  max-width: 500px;
-  margin: 25px auto;
-  padding: 15px;
-}
-
-.card {
+  max-width: 430px;
+  margin: 35px auto;
+  padding: 25px;
   background: white;
-  padding: 22px;
-  border-radius: 14px;
-  margin-bottom: 18px;
-  box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+  border-radius: 15px;
+  box-shadow: 0 4px 15px #00000012;
 }
 
 h2 {
+  text-align: center;
   color: #0866ff;
 }
 
-input, textarea {
+input {
   width: 100%;
-  padding: 13px;
-  margin: 8px 0;
-  border: 1px solid #d4dce8;
+  padding: 14px;
+  margin: 9px 0;
+  border: 1px solid #ccd5e2;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border: none;
+  border-radius: 8px;
   background: #0866ff;
   color: white;
-  border: none;
-  padding: 13px;
-  border-radius: 8px;
-  width: 100%;
   font-size: 16px;
-  margin-top: 8px;
+  font-weight: bold;
   cursor: pointer;
-}
-
-button:hover {
-  background: #034fc9;
 }
 
 .secondary {
@@ -81,19 +76,21 @@ button:hover {
   color: #0866ff;
 }
 
-.post {
-  border-bottom: 1px solid #eee;
-  padding: 12px 0;
+#message {
+  text-align: center;
+  margin-top: 15px;
+  overflow-wrap: anywhere;
 }
 
-.hidden {
+#dashboard {
   display: none;
+  text-align: center;
 }
 
 footer {
   text-align: center;
   padding: 20px;
-  color: #718096;
+  color: #667085;
 }
 </style>
 </head>
@@ -101,172 +98,149 @@ footer {
 <body>
 
 <header>
-  <div class="logo">Friendora</div>
+  <h1>Friendora</h1>
   <p>Connect. Share. Belong.</p>
 </header>
 
-<div class="container">
+<div class="container" id="authBox">
 
-<div class="card" id="welcome">
-  <h2>Welcome to Friendora!</h2>
-  <p>Your world of friends, sharing and connections.</p>
+  <h2>Welcome to Friendora</h2>
+  <p style="text-align:center">
+    Join our community and connect with people.
+  </p>
 
-  <h3>Create your account</h3>
+  <input id="name" type="text" placeholder="Your full name">
 
-  <input id="name" placeholder="Your full name">
   <input id="email" type="email" placeholder="Email address">
-  <input id="password" type="password" placeholder="Create password">
 
-  <button onclick="register()">Join Friendora</button>
+  <input id="password" type="password" placeholder="Password">
 
-  <p>Already have an account?</p>
-  <button class="secondary" onclick="showLogin()">Log In</button>
-</div>
+  <button onclick="signUp()">Create Account</button>
 
-<div class="card hidden" id="login">
-  <h2>Welcome Back!</h2>
-  <input id="loginEmail" type="email" placeholder="Email address">
-  <input id="loginPassword" type="password" placeholder="Password">
-  <button onclick="login()">Log In</button>
-  <button class="secondary" onclick="showRegister()">Create Account</button>
-</div>
+  <button class="secondary" onclick="signIn()">Log In</button>
 
-<div id="dashboard" class="hidden">
-
-  <div class="card">
-    <h2 id="greeting">Hello!</h2>
-    <p>Welcome to your Friendora community.</p>
-    <button class="secondary" onclick="logout()">Log Out</button>
-  </div>
-
-  <div class="card">
-    <h2>What's on your mind?</h2>
-    <textarea id="postText" placeholder="Share something with your friends..."></textarea>
-    <button onclick="createPost()">Publish Post</button>
-  </div>
-
-  <div class="card">
-    <h2>News Feed</h2>
-    <div id="feed">
-      <p>Welcome to Friendora! Your social journey starts here.</p>
-    </div>
-  </div>
+  <p id="message"></p>
 
 </div>
+
+<div class="container" id="dashboard">
+
+  <h2>Welcome to Friendora!</h2>
+
+  <p id="welcome"></p>
+
+  <p>Your social community starts here.</p>
+
+  <button onclick="signOut()">Log Out</button>
+
 </div>
 
 <footer>
-  © 2026 Friendora. Connect. Share. Belong.
+  © 2026 Friendora. All rights reserved.
 </footer>
 
 <script>
+const SUPABASE_URL = "https://rzlwhqnlrsimdevxxwwn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HTIZJ4Zg3z3kcEWaBLCqUQ_EWGN2Yxm";
 
-function register() {
-  let name = document.getElementById("name").value.trim();
-  let email = document.getElementById("email").value.trim();
-  let password = document.getElementById("password").value;
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const message = document.getElementById("message");
+
+async function signUp() {
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
 
   if (!name || !email || !password) {
-    alert("Please complete all fields.");
+    message.textContent = "Please fill in all fields.";
     return;
   }
 
-  if (password.length < 8) {
-    alert("Password must contain at least 8 characters.");
+  if (password.length < 6) {
+    message.textContent = "Password must be at least 6 characters.";
     return;
   }
 
-  let users = JSON.parse(localStorage.getItem("friendoraUsers") || "[]");
+  message.textContent = "Creating your account...";
 
-  if (users.some(user => user.email === email)) {
-    alert("This email is already registered.");
-    return;
-  }
-
-  users.push({name, email, password});
-
-  localStorage.setItem("friendoraUsers", JSON.stringify(users));
-
-  alert("Welcome to Friendora, " + name + "!");
-
-  openDashboard(name);
-}
-
-function showLogin() {
-  document.getElementById("welcome").classList.add("hidden");
-  document.getElementById("login").classList.remove("hidden");
-}
-
-function showRegister() {
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("welcome").classList.remove("hidden");
-}
-
-function login() {
-  let email = document.getElementById("loginEmail").value.trim();
-  let password = document.getElementById("loginPassword").value;
-
-  let users = JSON.parse(localStorage.getItem("friendoraUsers") || "[]");
-
-  let user = users.find(u => u.email === email && u.password === password);
-
-  if (!user) {
-    alert("Incorrect email or password.");
-    return;
-  }
-
-  openDashboard(user.name);
-}
-
-function openDashboard(name) {
-  document.getElementById("welcome").classList.add("hidden");
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-
-  document.getElementById("greeting").textContent = "Hello, " + name + "!";
-}
-
-function createPost() {
-  let text = document.getElementById("postText").value.trim();
-
-  if (!text) {
-    alert("Write something first.");
-    return;
-  }
-
-  let posts = JSON.parse(localStorage.getItem("friendoraPosts") || "[]");
-
-  posts.unshift(text);
-
-  localStorage.setItem("friendoraPosts", JSON.stringify(posts));
-
-  document.getElementById("postText").value = "";
-
-  displayPosts();
-}
-
-function displayPosts() {
-  let posts = JSON.parse(localStorage.getItem("friendoraPosts") || "[]");
-
-  document.getElementById("feed").innerHTML = posts.map(post =>
-    '<div class="post"></div>'
-  ).join("");
-
-  let elements = document.querySelectorAll(".post");
-
-  posts.forEach((post, index) => {
-    elements[index].textContent = post;
+  const { data, error } = await supabaseClient.auth.signUp({
+    email: email,
+    password: password,
+    options: {
+      data: {
+        full_name: name
+      }
+    }
   });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  if (data.session) {
+    showDashboard(data.user);
+  } else {
+    message.textContent =
+      "Account created! Please check your email to confirm your account.";
+  }
 }
 
-function logout() {
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("welcome").classList.remove("hidden");
+async function signIn() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    message.textContent = "Enter your email and password.";
+    return;
+  }
+
+  message.textContent = "Logging in...";
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  showDashboard(data.user);
 }
 
-displayPosts();
+function showDashboard(user) {
+  document.getElementById("authBox").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
 
+  const name =
+    user.user_metadata?.full_name || user.email;
+
+  document.getElementById("welcome").textContent =
+    "Hello, " + name + "! You are logged in.";
+}
+
+async function signOut() {
+  await supabaseClient.auth.signOut();
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("authBox").style.display = "block";
+  message.textContent = "You have logged out.";
+}
+
+async function checkSession() {
+  const { data } = await supabaseClient.auth.getSession();
+
+  if (data.session) {
+    showDashboard(data.session.user);
+  }
+}
+
+checkSession();
 </script>
 
 </body>
