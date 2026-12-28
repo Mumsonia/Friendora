@@ -22,34 +22,29 @@ body {
 header {
   background: #0866ff;
   color: white;
-  padding: 25px 15px;
+  padding: 22px;
   text-align: center;
 }
 
 header h1 {
   margin: 0;
-  font-size: 32px;
 }
 
-header p {
-  margin-bottom: 0;
-}
-
-.container {
+.card {
   max-width: 430px;
-  margin: 35px auto;
-  padding: 25px;
+  margin: 25px auto;
+  padding: 22px;
   background: white;
   border-radius: 15px;
   box-shadow: 0 4px 15px #00000012;
 }
 
 h2 {
-  text-align: center;
   color: #0866ff;
+  text-align: center;
 }
 
-input {
+input, textarea {
   width: 100%;
   padding: 14px;
   margin: 9px 0;
@@ -58,10 +53,14 @@ input {
   font-size: 16px;
 }
 
+textarea {
+  min-height: 90px;
+}
+
 button {
   width: 100%;
-  padding: 14px;
-  margin-top: 12px;
+  padding: 13px;
+  margin-top: 10px;
   border: none;
   border-radius: 8px;
   background: #0866ff;
@@ -76,15 +75,23 @@ button {
   color: #0866ff;
 }
 
+#dashboard {
+  display: none;
+}
+
 #message {
   text-align: center;
-  margin-top: 15px;
   overflow-wrap: anywhere;
 }
 
-#dashboard {
-  display: none;
-  text-align: center;
+.profile-picture {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  margin: 15px auto;
+  background: #e8f0ff;
 }
 
 footer {
@@ -102,36 +109,54 @@ footer {
   <p>Connect. Share. Belong.</p>
 </header>
 
-<div class="container" id="authBox">
+<div id="authBox" class="card">
 
-  <h2>Welcome to Friendora</h2>
+  <h2>Welcome to Friendora!</h2>
   <p style="text-align:center">
     Join our community and connect with people.
   </p>
 
-  <input id="name" type="text" placeholder="Your full name">
-
+  <input id="name" placeholder="Your full name">
   <input id="email" type="email" placeholder="Email address">
-
   <input id="password" type="password" placeholder="Password">
 
   <button onclick="signUp()">Create Account</button>
-
   <button class="secondary" onclick="signIn()">Log In</button>
 
   <p id="message"></p>
 
 </div>
 
-<div class="container" id="dashboard">
+<div id="dashboard">
 
-  <h2>Welcome to Friendora!</h2>
+  <div class="card">
+    <h2 id="welcome"></h2>
+    <p style="text-align:center">Welcome to your Friendora community!</p>
+    <button class="secondary" onclick="signOut()">Log Out</button>
+  </div>
 
-  <p id="welcome"></p>
+  <div class="card">
 
-  <p>Your social community starts here.</p>
+    <h2>My Profile</h2>
 
-  <button onclick="signOut()">Log Out</button>
+    <img id="profilePicture"
+    class="profile-picture"
+    src="https://placehold.co/150x150?text=Profile"
+    alt="Profile picture">
+
+    <input id="profileName" placeholder="Your full name">
+
+    <input id="username" placeholder="Choose a username">
+
+    <textarea id="bio" placeholder="Tell people about yourself"></textarea>
+
+    <input id="avatar" placeholder="Profile picture image URL">
+
+    <button onclick="saveProfile()">Save Profile</button>
+
+    <p id="profileMessage"></p>
+
+  </div>
 
 </div>
 
@@ -140,7 +165,9 @@ footer {
 </footer>
 
 <script>
+
 const SUPABASE_URL = "https://rzlwhqnlrsimdevxxwwn.supabase.co";
+
 const SUPABASE_KEY = "sb_publishable_HTIZJ4Zg3z3kcEWaBLCqUQ_EWGN2Yxm";
 
 const supabaseClient = window.supabase.createClient(
@@ -151,12 +178,13 @@ const supabaseClient = window.supabase.createClient(
 const message = document.getElementById("message");
 
 async function signUp() {
+
   const name = document.getElementById("name").value.trim();
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
   if (!name || !email || !password) {
-    message.textContent = "Please fill in all fields.";
+    message.textContent = "Please complete all fields.";
     return;
   }
 
@@ -168,8 +196,8 @@ async function signUp() {
   message.textContent = "Creating your account...";
 
   const { data, error } = await supabaseClient.auth.signUp({
-    email: email,
-    password: password,
+    email,
+    password,
     options: {
       data: {
         full_name: name
@@ -183,7 +211,7 @@ async function signUp() {
   }
 
   if (data.session) {
-    showDashboard(data.user);
+    await loadDashboard(data.user);
   } else {
     message.textContent =
       "Account created! Please check your email to confirm your account.";
@@ -191,6 +219,7 @@ async function signUp() {
 }
 
 async function signIn() {
+
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
@@ -201,48 +230,142 @@ async function signIn() {
 
   message.textContent = "Logging in...";
 
-  const { data, error } = await supabaseClient.auth.signInWithPassword({
-    email: email,
-    password: password
-  });
+  const { data, error } =
+    await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
 
   if (error) {
     message.textContent = error.message;
     return;
   }
 
-  showDashboard(data.user);
+  await loadDashboard(data.user);
 }
 
-function showDashboard(user) {
+async function loadDashboard(user) {
+
   document.getElementById("authBox").style.display = "none";
   document.getElementById("dashboard").style.display = "block";
 
-  const name =
-    user.user_metadata?.full_name || user.email;
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    document.getElementById("profileMessage").textContent =
+      error.message;
+    return;
+  }
+
+  const name = user.user_metadata?.full_name || user.email;
 
   document.getElementById("welcome").textContent =
-    "Hello, " + name + "! You are logged in.";
+    "Hello, " + name + "!";
+
+  document.getElementById("profileName").value =
+    data?.full_name || name;
+
+  document.getElementById("username").value =
+    data?.username || "";
+
+  document.getElementById("bio").value =
+    data?.bio || "";
+
+  document.getElementById("avatar").value =
+    data?.avatar_url || "";
+
+  if (data?.avatar_url) {
+    document.getElementById("profilePicture").src =
+      data.avatar_url;
+  }
+}
+
+async function saveProfile() {
+
+  const { data: sessionData } =
+    await supabaseClient.auth.getUser();
+
+  const user = sessionData.user;
+
+  if (!user) {
+    document.getElementById("profileMessage").textContent =
+      "Please log in again.";
+    return;
+  }
+
+  const full_name =
+    document.getElementById("profileName").value.trim();
+
+  const username =
+    document.getElementById("username").value.trim();
+
+  const bio =
+    document.getElementById("bio").value.trim();
+
+  const avatar_url =
+    document.getElementById("avatar").value.trim();
+
+  if (!full_name) {
+    document.getElementById("profileMessage").textContent =
+      "Please enter your full name.";
+    return;
+  }
+
+  document.getElementById("profileMessage").textContent =
+    "Saving your profile...";
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .upsert({
+      id: user.id,
+      full_name,
+      username: username || null,
+      bio,
+      avatar_url: avatar_url || null
+    });
+
+  if (error) {
+    document.getElementById("profileMessage").textContent =
+      error.message;
+    return;
+  }
+
+  document.getElementById("welcome").textContent =
+    "Hello, " + full_name + "!";
+
+  document.getElementById("profilePicture").src =
+    avatar_url || "https://placehold.co/150x150?text=Profile";
+
+  document.getElementById("profileMessage").textContent =
+    "Your profile has been saved successfully!";
 }
 
 async function signOut() {
+
   await supabaseClient.auth.signOut();
+
   document.getElementById("dashboard").style.display = "none";
   document.getElementById("authBox").style.display = "block";
+
   message.textContent = "You have logged out.";
 }
 
 async function checkSession() {
+
   const { data } = await supabaseClient.auth.getSession();
 
   if (data.session) {
-    showDashboard(data.session.user);
+    await loadDashboard(data.session.user);
   }
 }
 
 checkSession();
+
 </script>
 
 </body>
 </html>
-<!-- Friendora deployment update -->
