@@ -157,7 +157,26 @@ footer {
     <p id="profileMessage"></p>
 
   </div>
+<section id="feedSection">
+  <h2>Friendora Home Feed</h2>
+  <p>Share your moments with your community!</p>
 
+  <div class="create-post">
+    <textarea
+      id="postContent"
+      placeholder="What's on your mind?"
+      rows="4"
+    ></textarea>
+
+    <button onclick="createPost()">Share Post</button>
+  </div>
+
+  <p id="postMessage"></p>
+
+  <div id="postsContainer">
+    <h3>Recent Posts</h3>
+  </div>
+</section>
 </div>
 
 <footer>
@@ -364,7 +383,65 @@ async function checkSession() {
 }
 
 checkSession();
+async function createPost() {
+  const content = document.getElementById("postContent").value.trim();
+  const message = document.getElementById("postMessage");
 
+  if (!content) {
+    message.textContent = "Please write something first.";
+    return;
+  }
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    message.textContent = "Please log in first.";
+    return;
+  }
+
+  const { error } = await supabase
+    .from("posts")
+    .insert({
+      user_id: user.id,
+      content: content
+    });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  document.getElementById("postContent").value = "";
+  message.textContent = "Your post has been shared successfully!";
+
+  loadPosts();
+}
+
+async function loadPosts() {
+  const container = document.getElementById("postsContainer");
+
+  const { data, error } = await supabase
+    .from("posts")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    container.innerHTML = "<h3>Recent Posts</h3><p>" + error.message + "</p>";
+    return;
+  }
+
+  container.innerHTML = "<h3>Recent Posts</h3>";
+
+  data.forEach(post => {
+    const item = document.createElement("div");
+    item.style.padding = "12px";
+    item.style.margin = "10px 0";
+    item.style.border = "1px solid #ddd";
+    item.style.borderRadius = "10px";
+    item.textContent = post.content;
+    container.appendChild(item);
+  });
+  }
 </script>
 
 </body>
