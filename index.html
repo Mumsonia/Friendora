@@ -420,28 +420,82 @@ async function createPost() {
 async function loadPosts() {
   const container = document.getElementById("postsContainer");
 
-  const { data, error } = await supabaseClient
+  const { data: posts, error } = await supabaseClient
     .from("posts")
     .select("*")
     .order("created_at", { ascending: false });
 
   if (error) {
-    container.innerHTML = "<h3>Recent Posts</h3><p>" + error.message + "</p>";
+    container.textContent = error.message;
     return;
   }
 
+  const userIds = [...new Set(posts.map(post => post.user_id))];
+
+  let profiles = [];
+
+  if (userIds.length > 0) {
+    const { data, error: profileError } = await supabaseClient
+      .from("profiles")
+      .select("id, full_name, username, avatar_url")
+      .in("id", userIds);
+
+    if (!profileError) {
+      profiles = data || [];
+    }
+  }
+
+  const profileMap = {};
+  profiles.forEach(profile => {
+    profileMap[profile.id] = profile;
+  });
+
   container.innerHTML = "<h3>Recent Posts</h3>";
 
-  data.forEach(post => {
-    const item = document.createElement("div");
-    item.style.padding = "12px";
-    item.style.margin = "10px 0";
-    item.style.border = "1px solid #ddd";
-    item.style.borderRadius = "10px";
-    item.textContent = post.content;
-    container.appendChild(item);
+  posts.forEach(post => {
+    const profile = profileMap[post.user_id] || {};
+
+    const card = document.createElement("div");
+    card.style.padding = "12px";
+    card.style.margin = "10px 0";
+    card.style.border = "1px solid #ddd";
+    card.style.borderRadius = "10px";
+
+    const header = document.createElement("div");
+    header.style.display = "flex";
+    header.style.alignItems = "center";
+    header.style.gap = "10px";
+
+    if (profile.avatar_url) {
+      const img = document.createElement("img");
+      img.src = profile.avatar_url;
+      img.alt = "Profile picture";
+      img.style.width = "45px";
+      img.style.height = "45px";
+      img.style.borderRadius = "50%";
+      header.appendChild(img);
+    }
+
+    const identity = document.createElement("div");
+
+    const name = document.createElement("strong");
+    name.textContent = profile.full_name || "Friendora Member";
+
+    const username = document.createElement("div");
+    username.textContent = profile.username || "";
+
+    identity.appendChild(name);
+    identity.appendChild(username);
+    header.appendChild(identity);
+
+    const content = document.createElement("p");
+    content.textContent = post.content;
+
+    card.appendChild(header);
+    card.appendChild(content);
+    container.appendChild(card);
   });
-  }
+}
 </script>
 
 </body>
