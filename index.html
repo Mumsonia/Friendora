@@ -325,9 +325,50 @@ async function saveProfile() {
   const bio =
     document.getElementById("bio").value.trim();
 
-  const avatar_url =
+  let avatar_url =
     document.getElementById("avatar").value.trim();
+  const pictureFile = document.getElementById("profilePictureFile").files[0];
 
+  if (pictureFile) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(pictureFile.type)) {
+      document.getElementById("profileMessage").textContent =
+        "Please choose a JPG, PNG or WEBP picture.";
+      return;
+    }
+
+    if (pictureFile.size > 5 * 1024 * 1024) {
+      document.getElementById("profileMessage").textContent =
+        "Your picture must not be larger than 5 MB.";
+      return;
+    }
+
+    const { data: { user }, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+      document.getElementById("profileMessage").textContent =
+        "Please log in again.";
+      return;
+    }
+
+    const filePath = user.id + "/" + Date.now() + "-" + pictureFile.name;
+
+    const { error: uploadError } = await supabaseClient.storage
+      .from("profile-pictures")
+      .upload(filePath, pictureFile);
+
+    if (uploadError) {
+      document.getElementById("profileMessage").textContent =
+        uploadError.message;
+      return;
+    }
+
+    const { data: publicUrlData } = supabaseClient.storage
+      .from("profile-pictures")
+      .getPublicUrl(filePath);
+
+    avatar_url = publicUrlData.publicUrl;
+    }
   if (!full_name) {
     document.getElementById("profileMessage").textContent =
       "Please enter your full name.";
