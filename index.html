@@ -297,10 +297,12 @@ async function loadDashboard(user) {
   document.getElementById("avatar").value =
     data?.avatar_url || "";
 
-  if (data?.avatar_url) {
+    if (data?.avatar_url) {
     document.getElementById("profilePicture").src =
       data.avatar_url;
   }
+
+  await loadPosts();
 }
 
 async function saveProfile() {
