@@ -150,8 +150,8 @@ footer {
 
     <textarea id="bio" placeholder="Tell people about yourself"></textarea>
 
-    <input id="avatar" placeholder="Profile picture image URL">
-<input type="file" id="profilePictureFile" accept="image/png, image/jpeg, image/webp">
+    <input type="file" id="profilePictureFile" accept="image/png, image/jpeg, image/webp">
+  
     <button onclick="saveProfile()">Save Profile</button>
 
     <p id="profileMessage"></p>
@@ -327,8 +327,13 @@ async function saveProfile() {
   const bio =
     document.getElementById("bio").value.trim();
 
-  let avatar_url =
-    document.getElementById("avatar").value.trim();
+  const { data: existingProfile } = await supabaseClient
+  .from("profiles")
+  .select("avatar_url")
+  .eq("id", user.id)
+  .maybeSingle();
+
+let avatar_url = existingProfile?.avatar_url || "";
   const pictureFile = document.getElementById("profilePictureFile").files[0];
 
   if (pictureFile) {
