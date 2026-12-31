@@ -458,7 +458,7 @@ async function createPost() {
   loadPosts();
 }
 
-async function loadPosts() {
+ async function loadPosts() {
   const container = document.getElementById("postsContainer");
 
   const { data: posts, error } = await supabaseClient
@@ -471,19 +471,19 @@ async function loadPosts() {
     return;
   }
 
+  const { data: { user } } = await supabaseClient.auth.getUser();
+
   const userIds = [...new Set(posts.map(post => post.user_id))];
 
   let profiles = [];
 
   if (userIds.length > 0) {
-    const { data, error: profileError } = await supabaseClient
+    const { data } = await supabaseClient
       .from("profiles")
       .select("id, full_name, username, avatar_url")
       .in("id", userIds);
 
-    if (!profileError) {
-      profiles = data || [];
-    }
+    profiles = data || [];
   }
 
   const profileMap = {};
@@ -493,7 +493,7 @@ async function loadPosts() {
 
   container.innerHTML = "<h3>Recent Posts</h3>";
 
-  posts.forEach(post => {
+  for (const post of posts) {
     const profile = profileMap[post.user_id] || {};
 
     const card = document.createElement("div");
@@ -534,9 +534,117 @@ async function loadPosts() {
 
     card.appendChild(header);
     card.appendChild(content);
+
+    const { data: likes } = await supabaseClient
+      .from("likes")
+      .select("user_id")
+      .eq("post_id", post.id);
+
+    const likeList = likes || [];
+    const isLiked = likeList.some(like => like.user_id === user?.id);
+
+    const likeButton = document.createElement("button");
+    likeButton.textContent = isLiked
+      ? "❤️ Liked (" + likeList.length + ")"
+      : "🤍 Like (" + likeList.length + ")";
+
+    likeButton.onclick = async () => {
+      if (!user) {
+        alert("Please log in to like posts.");
+        return;
+      }
+
+      let result;
+
+      if (isLiked) {
+        result = await supabaseClient
+          .from("likes")
+          .delete()
+          .eq("post_id", post.id)
+          .eq("user_id", user.id);
+      } else {
+        result = await supabaseClient
+          .from("likes")
+          .insert({
+            post_id: post.id,
+            user_id: user.id
+          });
+      }
+
+      if (result.error) {
+        alert(result.error.message);
+        return;
+      }
+
+      await loadPosts();
+    };
+
+    card.appendChild(likeButton);
+
+    const commentArea = document.createElement("div");
+    commentArea.style.marginTop = "12px";
+
+    const commentInput = document.createElement("input");
+    commentInput.type = "text";
+    commentInput.placeholder = "Write a comment...";
+    commentInput.style.padding = "8px";
+    commentInput.style.width = "65%";
+
+    const commentButton = document.createElement("button");
+    commentButton.textContent = "Comment";
+
+    commentButton.onclick = async () => {
+      const commentText = commentInput.value.trim();
+
+      if (!user) {
+        alert("Please log in to comment.");
+        return;
+      }
+
+      if (!commentText) {
+        alert("Please write a comment first.");
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from("comments")
+        .insert({
+          post_id: post.id,
+          user_id: user.id,
+          content: commentText
+        });
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      await loadPosts();
+    };
+
+    commentArea.appendChild(commentInput);
+    commentArea.appendChild(commentButton);
+    card.appendChild(commentArea);
+
+    const { data: comments } = await supabaseClient
+      .from("comments")
+      .select("*")
+      .eq("post_id", post.id)
+      .order("created_at", { ascending: true });
+
+    const commentsBox = document.createElement("div");
+    commentsBox.style.marginTop = "10px";
+
+    (comments || []).forEach(comment => {
+      const commentText = document.createElement("p");
+      commentText.textContent = "💬 " + comment.content;
+      commentsBox.appendChild(commentText);
+    });
+
+    card.appendChild(commentsBox);
     container.appendChild(card);
-  });
-}
+  
+  }
 </script>
 
 </body>
