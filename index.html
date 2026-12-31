@@ -633,13 +633,69 @@ async function createPost() {
       .order("created_at", { ascending: true });
 
     const commentsBox = document.createElement("div");
-    commentsBox.style.marginTop = "10px";
+commentsBox.style.marginTop = "10px";
 
-    (comments || []).forEach(comment => {
-      const commentText = document.createElement("p");
-      commentText.textContent = "💬 " + comment.content;
-      commentsBox.appendChild(commentText);
-    });
+const commentUserIds = [...new Set(
+  (comments || []).map(comment => comment.user_id)
+)];
+
+let commentProfiles = [];
+
+if (commentUserIds.length > 0) {
+  const { data } = await supabaseClient
+    .from("profiles")
+    .select("id, full_name, username, avatar_url")
+    .in("id", commentUserIds);
+
+  commentProfiles = data || [];
+}
+
+const commentProfileMap = {};
+
+commentProfiles.forEach(profile => {
+  commentProfileMap[profile.id] = profile;
+});
+
+(comments || []).forEach(comment => {
+  const commenter = commentProfileMap[comment.user_id] || {};
+
+  const commentCard = document.createElement("div");
+  commentCard.style.display = "flex";
+  commentCard.style.alignItems = "flex-start";
+  commentCard.style.gap = "8px";
+  commentCard.style.marginTop = "10px";
+
+  if (commenter.avatar_url) {
+    const commentImg = document.createElement("img");
+    commentImg.src = commenter.avatar_url;
+    commentImg.alt = "Profile picture";
+    commentImg.style.width = "35px";
+    commentImg.style.height = "35px";
+    commentImg.style.borderRadius = "50%";
+    commentCard.appendChild(commentImg);
+  }
+
+  const commentDetails = document.createElement("div");
+
+  const commentName = document.createElement("strong");
+  commentName.textContent =
+    commenter.full_name || "Friendora Member";
+
+  const commentUsername = document.createElement("small");
+  commentUsername.textContent = commenter.username || "";
+
+  const commentText = document.createElement("p");
+  commentText.textContent = comment.content;
+  commentText.style.margin = "4px 0";
+
+  commentDetails.appendChild(commentName);
+  commentDetails.appendChild(commentUsername);
+  commentDetails.appendChild(commentText);
+
+  commentCard.appendChild(commentDetails);
+  commentsBox.appendChild(commentCard);
+});
+
 
     card.appendChild(commentsBox);
     container.appendChild(card);
