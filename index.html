@@ -530,7 +530,49 @@ async function createPost() {
     identity.appendChild(name);
     identity.appendChild(username);
     header.appendChild(identity);
+    if (user && user.id !== post.user_id) {
+      const followButton = document.createElement("button");
 
+      const { data: existingFollow } = await supabaseClient
+        .from("follows")
+        .select("id")
+        .eq("follower_id", user.id)
+        .eq("following_id", post.user_id)
+        .maybeSingle();
+
+      followButton.textContent = existingFollow ? "Following" : "Follow";
+
+      followButton.onclick = async () => {
+        if (existingFollow) {
+          const { error } = await supabaseClient
+            .from("follows")
+            .delete()
+            .eq("follower_id", user.id)
+            .eq("following_id", post.user_id);
+
+          if (error) {
+            alert(error.message);
+            return;
+          }
+        } else {
+          const { error } = await supabaseClient
+            .from("follows")
+            .insert({
+              follower_id: user.id,
+              following_id: post.user_id
+            });
+
+          if (error) {
+            alert(error.message);
+            return;
+          }
+        }
+
+        await loadPosts();
+      };
+
+      header.appendChild(followButton);
+  }
     const content = document.createElement("p");
     content.textContent = post.content;
 
