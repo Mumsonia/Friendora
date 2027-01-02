@@ -143,7 +143,21 @@ footer {
 </button>
 
 <p id="message"></p>
+<div id="resetPasswordBox" style="display:none;">
 
+  <input
+    id="newPassword"
+    type="password"
+    placeholder="Enter your new password"
+  >
+
+  <button type="button" onclick="saveNewPassword()">
+    Save New Password
+  </button>
+
+  <p id="resetMessage"></p>
+
+</div>
 </div>
 
 <div id="dashboard">
@@ -316,6 +330,28 @@ function togglePassword() {
   }
 
   message.textContent = "Check your email for the password reset link.";
+  }
+  async function saveNewPassword() {
+  const newPassword = document.getElementById("newPassword").value;
+  const resetMessage = document.getElementById("resetMessage");
+
+  if (newPassword.length < 6) {
+    resetMessage.textContent = "Password must be at least 6 characters.";
+    return;
+  }
+
+  resetMessage.textContent = "Saving new password...";
+
+  const { error } = await supabaseClient.auth.updateUser({
+    password: newPassword
+  });
+
+  if (error) {
+    resetMessage.textContent = error.message;
+    return;
+  }
+
+  resetMessage.textContent = "Password changed successfully!";
   }
 async function loadDashboard(user) {
 
