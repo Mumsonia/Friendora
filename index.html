@@ -353,6 +353,19 @@ function togglePassword() {
 
   resetMessage.textContent = "Password changed successfully!";
   }
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+
+  if (event === "PASSWORD_RECOVERY") {
+
+    document.getElementById("authBox").style.display = "block";
+
+    document.getElementById("dashboard").style.display = "none";
+
+    document.getElementById("resetPasswordBox").style.display = "block";
+
+  }
+
+});
 async function loadDashboard(user) {
 
   document.getElementById("authBox").style.display = "none";
