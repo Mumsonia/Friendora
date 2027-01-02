@@ -155,7 +155,10 @@ footer {
     <button onclick="saveProfile()">Save Profile</button>
 
     <p id="profileMessage"></p>
-
+<div class="follow-counts">
+  <p>Followers: <strong id="followersCount">0</strong></p>
+  <p>Following: <strong id="followingCount">0</strong></p>
+</div>
   </div>
 <section id="feedSection">
   <h2>Friendora Home Feed</h2>
@@ -282,7 +285,7 @@ async function loadDashboard(user) {
 
   const name = user.user_metadata?.full_name || user.email;
 
-    document.getElementById("welcome").textContent =
+  document.getElementById("welcome").textContent =
     "Hello, " + name + "!";
 
   document.getElementById("profileName").value =
@@ -296,6 +299,22 @@ async function loadDashboard(user) {
 
   document.getElementById("profilePicture").src =
     data?.avatar_url || "https://placehold.co/150x150?text=Profile";
+
+  const { count: followers } = await supabaseClient
+    .from("follows")
+    .select("*", { count: "exact", head: true })
+    .eq("following_id", user.id);
+
+  const { count: following } = await supabaseClient
+    .from("follows")
+    .select("*", { count: "exact", head: true })
+    .eq("follower_id", user.id);
+
+  document.getElementById("followersCount").textContent =
+    followers ?? 0;
+
+  document.getElementById("followingCount").textContent =
+    following ?? 0;
 
   await loadPosts();
 }
